@@ -1,24 +1,39 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, Image , KeyboardAvoidingView,Platform,ScrollView} from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image, KeyboardAvoidingView, Platform } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../src/config/firebaseConfig';
+import { useModal, useToast } from '../components/Alerts'; // 👈 agregado
 
 export default function Login({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const { showModal } = useModal();
+  const { show: showToast } = useToast();
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert("Error", "Por favor ingrese ambos campos.");
+      await showModal({
+        type: "error",
+        title: "Error",
+        message: "Por favor ingrese ambos campos.",
+        confirmText: "Cerrar"
+      });
+      showToast({ type: "error", text: "Campos incompletos" });
       return;
     }
 
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      Alert.alert("Login exitoso", "Has iniciado sesión correctamente.");
-      navigation.reset({ index: 0, routes: [{ name: 'Home' }] }); 
+      await showModal({
+        type: "success",
+        title: "Login exitoso",
+        message: "Has iniciado sesión correctamente.",
+        confirmText: "OK"
+      });
+      showToast({ type: "success", text: "Bienvenido" });
+      navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
     } catch (error) {
       let errorMessage = "Hubo un problema al iniciar sesión.";
       switch (error.code) {
@@ -35,7 +50,13 @@ export default function Login({ navigation }) {
           errorMessage = "Error de conexión, por favor intenta más tarde.";
           break;
       }
-      Alert.alert("Error", errorMessage);
+      await showModal({
+        type: "error",
+        title: "Error",
+        message: errorMessage,
+        confirmText: "Cerrar"
+      });
+      showToast({ type: "error", text: "Error en login" });
     }
   };
 
@@ -45,7 +66,6 @@ export default function Login({ navigation }) {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? 60 : 20}
     >
-
       <Image source={require('../assets/logoTinta.png')} style={styles.logo} />
       <Text style={styles.title}>Iniciar sesión</Text>
 
@@ -84,73 +104,20 @@ export default function Login({ navigation }) {
       <TouchableOpacity onPress={() => navigation.navigate('SignUp')}>
         <Text style={styles.signUpText}>¿No tienes cuenta aún? Regístrate</Text>
       </TouchableOpacity>
-
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 80,
-    backgroundColor: '#fff',
-    paddingTop:0,
-  },
-  logo: {
-    width: 257,
-    height: 257,
-    marginBottom: 20,
-  },
-  title: {
-    fontSize: 36,
-    fontWeight: 'bold',
-    marginBottom: 20,
-  },
-  label: {
-    alignSelf: 'flex-start',
-    fontSize: 14,
-    color:'#00010D',
-    marginTop: 10,
-    marginBottom : 10 ,
-    marginLeft: 5 ,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 2, 
-    borderColor: '#000000ff',
-    marginBottom: 20,
-    width: '100%',
-    borderRadius: 8 ,
-  },
-  icon: {
-    marginRight: 10,
-    marginLeft: 10,
-    color: '#00010d',
-  },
-  input: {
-    flex: 1,
-    height: 50,
-  },
-  iconeye: {
-    marginRight: 10 ,
-  },
-  button: {
-    backgroundColor: '#000000ff',
-    paddingVertical: 13,
-    paddingHorizontal: 50,
-    borderRadius: 5,
-    marginTop: 20,
-  },
-  buttonText: {
-    color: '#ffffffff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  signUpText: {
-    marginTop: 280,
-    color: '#007AFF',
-  },
+  container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 80, backgroundColor: '#fff', paddingTop: 0 },
+  logo: { width: 257, height: 257, marginBottom: 20 },
+  title: { fontSize: 36, fontWeight: 'bold', marginBottom: 20 },
+  label: { alignSelf: 'flex-start', fontSize: 14, color:'#00010D', marginTop: 10, marginBottom : 10 , marginLeft: 5 },
+  inputContainer: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: '#000000ff', marginBottom: 20, width: '100%', borderRadius: 8 },
+  icon: { marginRight: 10, marginLeft: 10, color: '#00010d' },
+  input: { flex: 1, height: 50 },
+  iconeye: { marginRight: 10 },
+  button: { backgroundColor: '#000000ff', paddingVertical: 13, paddingHorizontal: 50, borderRadius: 5, marginTop: 20 },
+  buttonText: { color: '#ffffffff', fontSize: 16, fontWeight: 'bold' },
+  signUpText: { marginTop: 280, color: '#007AFF' },
 });
